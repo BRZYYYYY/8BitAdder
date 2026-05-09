@@ -1,0 +1,1051 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>8-Bit Binary Adder - Dela Fuente</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --cyan: #00f5ff;
+    --pink: #ff006e;
+    --yellow: #ffe600;
+    --green: #39ff14;
+    --dim: #1a2a3a;
+    --wire-on: #00f5ff;
+    --wire-off: #0d2233;
+    --glass-bg: rgba(5, 18, 35, 0.72);
+    --glass-border: rgba(0, 245, 255, 0.18);
+    --panel-bg: rgba(0, 20, 40, 0.85);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: #020c18;
+    font-family: 'Share Tech Mono', monospace;
+    color: var(--cyan);
+    min-height: 100vh;
+    overflow-x: hidden;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 24px 12px 48px;
+    position: relative;
+  }
+
+  /* ── ANIMATED GRID BACKGROUND ── */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,245,255,0.055) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,245,255,0.055) 1px, transparent 1px);
+    background-size: 48px 48px;
+    animation: gridScroll 20s linear infinite;
+    pointer-events: none;
+    z-index: 0;
+  }
+  @keyframes gridScroll {
+    from { background-position: 0 0; }
+    to   { background-position: 48px 48px; }
+  }
+
+  /* Radial vignette */
+  body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: radial-gradient(ellipse 80% 80% at 50% 50%, transparent 40%, #020c18 100%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ── SCANLINES ── */
+  .scanlines {
+    position: fixed;
+    inset: 0;
+    background: repeating-linear-gradient(
+      to bottom,
+      transparent,
+      transparent 3px,
+      rgba(0,0,0,0.18) 3px,
+      rgba(0,0,0,0.18) 4px
+    );
+    pointer-events: none;
+    z-index: 1;
+    opacity: 0.4;
+  }
+
+  /* ── HEADER ── */
+  header {
+    position: relative;
+    z-index: 10;
+    text-align: center;
+    margin-bottom: 28px;
+  }
+  .title-main {
+    font-family: 'Orbitron', sans-serif;
+    font-size: clamp(1.4rem, 4vw, 2.8rem);
+    font-weight: 900;
+    letter-spacing: 0.18em;
+    color: var(--cyan);
+    text-shadow: 0 0 8px var(--cyan), 0 0 32px var(--cyan), 0 0 80px rgba(0,245,255,0.4);
+    animation: titlePulse 3s ease-in-out infinite;
+  }
+  @keyframes titlePulse {
+    0%,100% { text-shadow: 0 0 8px var(--cyan), 0 0 32px var(--cyan), 0 0 80px rgba(0,245,255,0.3); }
+    50%      { text-shadow: 0 0 12px var(--cyan), 0 0 50px var(--cyan), 0 0 120px rgba(0,245,255,0.6); }
+  }
+  .title-sub {
+    font-size: 0.72rem;
+    letter-spacing: 0.35em;
+    color: rgba(0,245,255,0.5);
+    margin-top: 4px;
+    text-transform: uppercase;
+  }
+
+  /* ── GLASS MAIN CONTAINER ── */
+  .glass-container {
+    position: relative;
+    z-index: 10;
+    width: 100%;
+    max-width: 1100px;
+    background: var(--glass-bg);
+    border: 1px solid var(--glass-border);
+    border-radius: 20px;
+    box-shadow:
+      0 0 0 1px rgba(0,245,255,0.06),
+      0 8px 60px rgba(0,0,0,0.7),
+      inset 0 1px 0 rgba(0,245,255,0.12);
+    backdrop-filter: blur(18px) saturate(1.4);
+    -webkit-backdrop-filter: blur(18px) saturate(1.4);
+    padding: 28px 20px 32px;
+    overflow: hidden;
+  }
+  .glass-container::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 20%; right: 20%;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--cyan), transparent);
+    opacity: 0.5;
+  }
+
+  /* ── SECTION LABEL ── */
+  .sec-label {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 0.62rem;
+    letter-spacing: 0.3em;
+    color: rgba(0,245,255,0.45);
+    text-transform: uppercase;
+    margin-bottom: 10px;
+    padding-left: 4px;
+  }
+
+  /* ── INPUT PANEL ── */
+  .input-section {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    margin-bottom: 24px;
+  }
+  .input-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .input-label {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 1.1rem;
+    font-weight: 700;
+    width: 34px;
+    flex-shrink: 0;
+    text-align: center;
+  }
+  .label-a { color: var(--cyan); text-shadow: 0 0 10px var(--cyan); }
+  .label-b { color: var(--pink); text-shadow: 0 0 10px var(--pink); }
+
+  .switches {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    flex: 1;
+    justify-content: center;
+  }
+
+  /* ── TOGGLE SWITCH ── */
+  .switch-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+  }
+  .bit-index {
+    font-size: 0.55rem;
+    color: rgba(0,245,255,0.3);
+    letter-spacing: 0.05em;
+  }
+  .switch {
+    position: relative;
+    width: 42px;
+    height: 72px;
+    cursor: pointer;
+    user-select: none;
+  }
+  .switch input { display: none; }
+
+  .switch-track {
+    position: absolute;
+    inset: 0;
+    border-radius: 22px;
+    background: linear-gradient(180deg, #061520 0%, #0a2030 100%);
+    border: 1.5px solid rgba(0,245,255,0.18);
+    transition: border-color 0.25s, box-shadow 0.25s;
+    overflow: hidden;
+  }
+  .switch-track::after {
+    content: '';
+    position: absolute;
+    left: 0; right: 0;
+    top: 50%;
+    height: 1px;
+    background: rgba(0,245,255,0.08);
+  }
+
+  .switch-knob {
+    position: absolute;
+    left: 5px;
+    width: 32px;
+    height: 30px;
+    border-radius: 14px;
+    background: linear-gradient(180deg, #1a3a55 0%, #0d2233 100%);
+    border: 1.5px solid rgba(0,245,255,0.25);
+    box-shadow: 0 2px 8px rgba(0,0,0,0.5);
+    transition: top 0.22s cubic-bezier(0.34,1.56,0.64,1), background 0.25s, box-shadow 0.25s, border-color 0.25s;
+    top: 35px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .switch-knob::before {
+    content: '';
+    width: 16px; height: 3px;
+    border-radius: 2px;
+    background: rgba(0,245,255,0.3);
+    box-shadow: 0 4px 0 rgba(0,245,255,0.15), 0 -4px 0 rgba(0,245,255,0.15);
+    transition: background 0.25s;
+  }
+
+  .switch-val {
+    position: absolute;
+    width: 100%;
+    text-align: center;
+    font-family: 'Orbitron', sans-serif;
+    font-size: 0.72rem;
+    font-weight: 700;
+    transition: color 0.25s, top 0.25s;
+  }
+  .switch-val.val-1 { top: 8px; color: rgba(0,245,255,0.2); }
+  .switch-val.val-0 { bottom: 8px; top: auto; color: rgba(0,245,255,0.5); }
+
+  /* ON state */
+  .switch.on .switch-knob {
+    top: 5px;
+    background: linear-gradient(180deg, #00c8e0 0%, #007a9c 100%);
+    border-color: var(--cyan);
+    box-shadow: 0 0 12px var(--cyan), 0 0 24px rgba(0,245,255,0.4), 0 2px 8px rgba(0,0,0,0.5);
+  }
+  .switch.on .switch-knob::before {
+    background: rgba(255,255,255,0.7);
+    box-shadow: 0 4px 0 rgba(255,255,255,0.4), 0 -4px 0 rgba(255,255,255,0.4);
+  }
+  .switch.on .switch-track {
+    border-color: var(--cyan);
+    box-shadow: 0 0 10px rgba(0,245,255,0.3), inset 0 0 12px rgba(0,245,255,0.08);
+  }
+  .switch.on .switch-val.val-1 { color: var(--cyan); text-shadow: 0 0 8px var(--cyan); }
+  .switch.on .switch-val.val-0 { color: rgba(0,245,255,0.18); }
+
+  /* row-b color override */
+  .row-b .switch.on .switch-knob {
+    background: linear-gradient(180deg, #ff4d9c 0%, #99003f 100%);
+    border-color: var(--pink);
+    box-shadow: 0 0 12px var(--pink), 0 0 24px rgba(255,0,110,0.4), 0 2px 8px rgba(0,0,0,0.5);
+  }
+  .row-b .switch.on .switch-track { border-color: var(--pink); box-shadow: 0 0 10px rgba(255,0,110,0.3), inset 0 0 12px rgba(255,0,110,0.08); }
+  .row-b .switch.on .switch-val.val-1 { color: var(--pink); text-shadow: 0 0 8px var(--pink); }
+
+  /* click bounce */
+  .switch:active .switch-knob { transform: scale(0.93); }
+
+  /* decimal display */
+  .decimal-badge {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 0.75rem;
+    font-weight: 700;
+    padding: 4px 14px;
+    border-radius: 30px;
+    min-width: 56px;
+    text-align: center;
+    flex-shrink: 0;
+    transition: box-shadow 0.3s;
+  }
+  .badge-a {
+    background: rgba(0,245,255,0.08);
+    border: 1px solid rgba(0,245,255,0.3);
+    color: var(--cyan);
+  }
+  .badge-b {
+    background: rgba(255,0,110,0.08);
+    border: 1px solid rgba(255,0,110,0.3);
+    color: var(--pink);
+  }
+
+  /* ── RESET / RANDOMIZE BUTTONS ── */
+  .ctrl-row {
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+    margin-bottom: 22px;
+    flex-wrap: wrap;
+  }
+  .ctrl-btn {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.15em;
+    padding: 8px 20px;
+    border-radius: 6px;
+    border: 1px solid;
+    cursor: pointer;
+    background: transparent;
+    transition: box-shadow 0.2s, transform 0.1s, background 0.2s;
+    text-transform: uppercase;
+  }
+  .ctrl-btn:active { transform: scale(0.96); }
+  .btn-reset { border-color: rgba(0,245,255,0.4); color: var(--cyan); }
+  .btn-reset:hover { background: rgba(0,245,255,0.1); box-shadow: 0 0 14px rgba(0,245,255,0.3); }
+  .btn-rand  { border-color: rgba(255,0,110,0.4); color: var(--pink); }
+  .btn-rand:hover  { background: rgba(255,0,110,0.1); box-shadow: 0 0 14px rgba(255,0,110,0.3); }
+  .btn-max   { border-color: rgba(255,230,0,0.4); color: var(--yellow); }
+  .btn-max:hover   { background: rgba(255,230,0,0.08); box-shadow: 0 0 14px rgba(255,230,0,0.3); }
+
+  /* ── CIRCUIT AREA ── */
+  .circuit-area {
+    position: relative;
+    margin-bottom: 22px;
+  }
+  .fa-row {
+    display: flex;
+    gap: 6px;
+    justify-content: center;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-bottom: 4px;
+  }
+
+  /* ── FULL ADDER BLOCK ── */
+  .fa-block {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0;
+    flex: 0 0 auto;
+    width: 100px;
+  }
+  .fa-inputs {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 0;
+  }
+  .fa-input-pin {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0;
+  }
+  .pin-label {
+    font-size: 0.58rem;
+    letter-spacing: 0.05em;
+    margin-bottom: 2px;
+  }
+  .pin-wire-top {
+    width: 2px;
+    height: 18px;
+    border-radius: 1px;
+    transition: background 0.3s, box-shadow 0.3s;
+  }
+  .fa-box {
+    width: 88px;
+    background: var(--panel-bg);
+    border: 1.5px solid rgba(0,245,255,0.22);
+    border-radius: 10px;
+    padding: 8px 4px 6px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    position: relative;
+    transition: border-color 0.3s, box-shadow 0.3s;
+  }
+  .fa-box.active {
+    border-color: var(--cyan);
+    box-shadow: 0 0 18px rgba(0,245,255,0.25), inset 0 0 10px rgba(0,245,255,0.05);
+  }
+  .fa-title {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 0.52rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    color: rgba(0,245,255,0.6);
+  }
+  .fa-bit-label {
+    font-size: 0.58rem;
+    color: rgba(0,245,255,0.35);
+  }
+  .fa-gates {
+    display: flex;
+    gap: 4px;
+    align-items: center;
+  }
+  .gate-pill {
+    font-size: 0.45rem;
+    font-family: 'Orbitron', sans-serif;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    padding: 2px 4px;
+    border-radius: 3px;
+    border: 1px solid;
+    transition: background 0.3s, border-color 0.3s, box-shadow 0.3s;
+  }
+  .gate-xor { border-color: rgba(0,245,255,0.25); color: var(--cyan); }
+  .gate-and { border-color: rgba(255,0,110,0.25); color: var(--pink); }
+  .gate-or  { border-color: rgba(255,230,0,0.25); color: var(--yellow); }
+  .gate-pill.lit { box-shadow: 0 0 8px currentColor; background: rgba(255,255,255,0.06); }
+
+  .fa-sum-wire {
+    width: 2px;
+    height: 18px;
+    border-radius: 1px;
+    transition: background 0.3s, box-shadow 0.3s;
+  }
+  .carry-out-row {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    justify-content: flex-end;
+    padding-right: 6px;
+    height: 14px;
+    position: relative;
+  }
+  .carry-line {
+    font-size: 0.48rem;
+    color: rgba(255,230,0,0.4);
+    margin-right: 3px;
+    transition: color 0.3s;
+  }
+  .carry-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    border: 1.5px solid rgba(255,230,0,0.3);
+    transition: background 0.3s, border-color 0.3s, box-shadow 0.3s;
+  }
+  .carry-dot.lit {
+    background: var(--yellow);
+    border-color: var(--yellow);
+    box-shadow: 0 0 10px var(--yellow), 0 0 20px rgba(255,230,0,0.5);
+  }
+  .carry-line.lit { color: var(--yellow); }
+
+  /* wire colours */
+  .wire-on  { background: var(--wire-on); box-shadow: 0 0 6px var(--cyan), 0 0 14px rgba(0,245,255,0.5); }
+  .wire-off { background: var(--wire-off); box-shadow: none; }
+  .wire-carry-on  { background: var(--yellow); box-shadow: 0 0 6px var(--yellow); }
+  .wire-carry-off { background: rgba(255,230,0,0.1); box-shadow: none; }
+
+  /* ── SVG CARRY WIRES ── */
+  #carry-svg {
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    overflow: visible;
+  }
+  .carry-path {
+    fill: none;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-dasharray: 8 5;
+    animation: dashFlow 1.2s linear infinite;
+    transition: stroke 0.3s, opacity 0.3s, filter 0.3s;
+  }
+  .carry-path.off { stroke: rgba(255,230,0,0.12); animation: none; filter: none; opacity: 0.5; }
+  .carry-path.on  { stroke: var(--yellow); filter: drop-shadow(0 0 4px var(--yellow)); opacity: 1; }
+  @keyframes dashFlow {
+    from { stroke-dashoffset: 26; }
+    to   { stroke-dashoffset: 0; }
+  }
+
+  /* ── OUTPUT SECTION ── */
+  .output-section {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+  }
+  .output-row {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: flex-end;
+  }
+
+  /* ── LIGHT BULB NODE ── */
+  .bulb-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+  }
+  .bulb-bit-label {
+    font-size: 0.55rem;
+    color: rgba(0,245,255,0.3);
+    letter-spacing: 0.05em;
+  }
+  .bulb {
+    width: 46px;
+    height: 54px;
+    position: relative;
+    cursor: default;
+  }
+  .bulb svg { width: 100%; height: 100%; }
+  .bulb-glass {
+    transition: fill 0.3s, filter 0.3s;
+  }
+  .bulb-base { fill: #1a2a3a; }
+
+  .bulb.off .bulb-glass { fill: #0d1e2c; filter: none; }
+  .bulb.on  .bulb-glass {
+    fill: var(--green);
+    filter: drop-shadow(0 0 8px var(--green)) drop-shadow(0 0 20px rgba(57,255,20,0.6));
+    animation: bulbPulse 1.5s ease-in-out infinite;
+  }
+  .bulb.carry-bulb.on .bulb-glass {
+    fill: var(--yellow);
+    filter: drop-shadow(0 0 8px var(--yellow)) drop-shadow(0 0 20px rgba(255,230,0,0.6));
+  }
+  @keyframes bulbPulse {
+    0%,100% { filter: drop-shadow(0 0 6px var(--green)) drop-shadow(0 0 16px rgba(57,255,20,0.5)); }
+    50%      { filter: drop-shadow(0 0 12px var(--green)) drop-shadow(0 0 30px rgba(57,255,20,0.8)); }
+  }
+  .bulb-val {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 0.9rem;
+    font-weight: 700;
+    transition: color 0.3s, text-shadow 0.3s;
+  }
+  .bulb-wrap .off-val { color: rgba(0,245,255,0.2); }
+  .bulb-wrap .on-val  { color: var(--green); text-shadow: 0 0 10px var(--green); }
+  .bulb-wrap.carry-out .on-val  { color: var(--yellow); text-shadow: 0 0 10px var(--yellow); }
+  .bulb-sub {
+    font-size: 0.5rem;
+    color: rgba(0,245,255,0.3);
+    letter-spacing: 0.08em;
+    text-align: center;
+  }
+
+  /* ── RESULT DISPLAY ── */
+  .result-panel {
+    background: rgba(0,10,20,0.7);
+    border: 1px solid rgba(0,245,255,0.15);
+    border-radius: 12px;
+    padding: 14px 28px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    min-width: 280px;
+  }
+  .result-equation {
+    font-family: 'Orbitron', sans-serif;
+    font-size: clamp(0.8rem, 2.5vw, 1.05rem);
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .eq-a   { color: var(--cyan); text-shadow: 0 0 8px var(--cyan); }
+  .eq-op  { color: rgba(255,255,255,0.4); font-size: 0.9em; }
+  .eq-b   { color: var(--pink); text-shadow: 0 0 8px var(--pink); }
+  .eq-eq  { color: rgba(255,255,255,0.5); }
+  .eq-sum { color: var(--green); text-shadow: 0 0 10px var(--green); }
+  .eq-overflow {
+    font-size: 0.58rem;
+    color: var(--yellow);
+    letter-spacing: 0.12em;
+    text-shadow: 0 0 8px var(--yellow);
+    animation: blink 1s step-end infinite;
+  }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.2} }
+
+  /* ── OVERFLOW WARNING ── */
+  .overflow-bar {
+    display: none;
+    background: rgba(255,230,0,0.08);
+    border: 1px solid rgba(255,230,0,0.35);
+    border-radius: 6px;
+    padding: 6px 16px;
+    font-size: 0.65rem;
+    letter-spacing: 0.15em;
+    color: var(--yellow);
+    text-shadow: 0 0 8px var(--yellow);
+    animation: blink 1s step-end infinite;
+    text-align: center;
+  }
+  .overflow-bar.visible { display: block; }
+
+  /* ── TRUTH TABLE LEGEND ── */
+  .legend {
+    margin-top: 6px;
+    display: flex;
+    gap: 14px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 0.58rem;
+    color: rgba(0,245,255,0.4);
+    letter-spacing: 0.08em;
+  }
+  .legend-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    border: 1px solid;
+  }
+
+  /* ── SCROLLBAR ── */
+  ::-webkit-scrollbar { height: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: rgba(0,245,255,0.2); border-radius: 2px; }
+
+  /* Responsive */
+  @media (max-width: 640px) {
+    .fa-block { width: 80px; }
+    .fa-box { width: 72px; }
+    .switch { width: 36px; height: 62px; }
+    .switch-knob { width: 26px; left: 4px; }
+    .switch-val { font-size: 0.6rem; }
+  }
+</style>
+</head>
+<body>
+<div class="scanlines"></div>
+
+<header>
+  <div class="title-main">8-BIT LOGIC CIRCUIT ADDER</div>
+  <div class="title-sub">Ralph Matthew A. Dela Fuente &mdash; CS132 G7 Final Project</div>
+</header>
+
+<div class="glass-container">
+
+  <!-- INPUT A -->
+  <div class="input-section">
+    <div class="sec-label">&#9654; Input Operands</div>
+
+    <div class="input-row" id="row-a">
+      <span class="input-label label-a">A</span>
+      <div class="switches" id="switches-a"></div>
+      <div class="decimal-badge badge-a" id="dec-a">0</div>
+    </div>
+
+    <div class="input-row row-b" id="row-b">
+      <span class="input-label label-b">B</span>
+      <div class="switches" id="switches-b"></div>
+      <div class="decimal-badge badge-b" id="dec-b">0</div>
+    </div>
+  </div>
+
+  <!-- CONTROLS -->
+  <div class="ctrl-row">
+    <button class="ctrl-btn btn-reset" onclick="resetAll()">&#8635; Reset</button>
+    <button class="ctrl-btn btn-rand"  onclick="randomize()">&#9881; Randomize</button>
+    <button class="ctrl-btn btn-max"   onclick="setMax()">&#9651; Max (255+255)</button>
+  </div>
+
+  <!-- CIRCUIT -->
+  <div class="sec-label">&#9654; Full Adder Cascade (Bit 7 → Bit 0)</div>
+  <div class="circuit-area" id="circuit-area">
+    <div class="fa-row" id="fa-row"></div>
+    <svg id="carry-svg" aria-hidden="true"></svg>
+  </div>
+
+  <!-- OUTPUT -->
+  <div class="output-section">
+    <div class="sec-label">&#9654; Sum Output (9-bit)</div>
+    <div class="output-row" id="output-row"></div>
+    <div id="overflow-bar" class="overflow-bar">&#9888; OVERFLOW &mdash; CARRY OUT FROM BIT 7</div>
+    <div class="result-panel">
+      <div class="result-equation">
+        <span class="eq-a" id="eq-a">0</span>
+        <span class="eq-op">+</span>
+        <span class="eq-b" id="eq-b">0</span>
+        <span class="eq-eq">=</span>
+        <span class="eq-sum" id="eq-sum">0</span>
+      </div>
+      <div class="legend">
+        <div class="legend-item"><div class="legend-dot" style="border-color:var(--cyan);background:rgba(0,245,255,0.3)"></div>Sum Wire (1)</div>
+        <div class="legend-item"><div class="legend-dot" style="border-color:var(--yellow);background:rgba(255,230,0,0.3)"></div>Carry Wire (1)</div>
+        <div class="legend-item"><div class="legend-dot" style="border-color:rgba(0,245,255,0.2);background:transparent"></div>Wire (0)</div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════
+//  LOGIC GATE PRIMITIVES
+// ═══════════════════════════════════════════════════
+const AND = (a, b) => a & b;
+const OR  = (a, b) => a | b;
+const XOR = (a, b) => a ^ b;
+
+// HALF ADDER
+function HalfAdder(a, b) {
+  const sum      = XOR(a, b);
+  const carryOut = AND(a, b);
+  return { sum, carryOut };
+}
+
+// FULL ADDER (built from gates, not arithmetic)
+function FullAdder(a, b, carryIn) {
+  // First XOR: partial sum
+  const xor1      = XOR(a, b);
+  // Second XOR: final sum
+  const sum       = XOR(xor1, carryIn);
+  // AND pairs for carry generation
+  const and1      = AND(xor1, carryIn);
+  const and2      = AND(a, b);
+  // OR for carry out
+  const carryOut  = OR(and1, and2);
+  return { sum, carryOut, xor1, and1, and2 };
+}
+
+// 8-BIT RIPPLE CARRY ADDER
+function RippleCarryAdder8(aBits, bBits) {
+  // aBits[0] = LSB, aBits[7] = MSB
+  let carry = 0;
+  const results = [];
+  for (let i = 0; i < 8; i++) {
+    const r = FullAdder(aBits[i], bBits[i], carry);
+    results.push(r);
+    carry = r.carryOut;
+  }
+  return { results, finalCarry: carry };
+}
+
+// ═══════════════════════════════════════════════════
+//  STATE
+// ═══════════════════════════════════════════════════
+// bits[0] = LSB (rightmost), bits[7] = MSB (leftmost)
+let bitsA = new Array(8).fill(0);
+let bitsB = new Array(8).fill(0);
+
+// ═══════════════════════════════════════════════════
+//  BUILD SWITCHES
+// ═══════════════════════════════════════════════════
+function buildSwitches(containerId, bitsArray, rowClass) {
+  const container = document.getElementById(containerId);
+  container.innerHTML = '';
+  // Display MSB→LSB left-to-right (bit 7 → bit 0)
+  for (let visual = 7; visual >= 0; visual--) {
+    const bitIdx = visual; // index into bits array
+    const wrap = document.createElement('div');
+    wrap.className = 'switch-wrap';
+    wrap.innerHTML = `
+      <span class="bit-index">B${bitIdx}</span>
+      <label class="switch ${bitsArray[bitIdx] ? 'on' : ''}" id="sw-${rowClass}-${bitIdx}">
+        <input type="checkbox" ${bitsArray[bitIdx] ? 'checked' : ''}>
+        <div class="switch-track"></div>
+        <div class="switch-knob"></div>
+        <span class="switch-val val-1">1</span>
+        <span class="switch-val val-0">0</span>
+      </label>`;
+    container.appendChild(wrap);
+    const label = wrap.querySelector('label');
+    const input = wrap.querySelector('input');
+    input.addEventListener('change', () => {
+      bitsArray[bitIdx] = input.checked ? 1 : 0;
+      label.classList.toggle('on', input.checked);
+      compute();
+    });
+  }
+}
+
+// ═══════════════════════════════════════════════════
+//  BUILD FULL ADDER BLOCKS
+// ═══════════════════════════════════════════════════
+function buildCircuit() {
+  const faRow = document.getElementById('fa-row');
+  faRow.innerHTML = '';
+  // Display MSB (bit 7) → LSB (bit 0)
+  for (let visual = 7; visual >= 0; visual--) {
+    const i = visual;
+    const block = document.createElement('div');
+    block.className = 'fa-block';
+    block.id = `fa-block-${i}`;
+    block.innerHTML = `
+      <div class="fa-inputs">
+        <div class="fa-input-pin">
+          <span class="pin-label" style="color:var(--cyan)">A${i}</span>
+          <div class="pin-wire-top wire-off" id="pin-a-${i}"></div>
+        </div>
+        <div class="fa-input-pin">
+          <span class="pin-label" style="color:var(--pink)">B${i}</span>
+          <div class="pin-wire-top wire-off" id="pin-b-${i}"></div>
+        </div>
+        <div class="fa-input-pin">
+          <span class="pin-label" style="color:var(--yellow)">Cin</span>
+          <div class="pin-wire-top wire-carry-off" id="pin-cin-${i}"></div>
+        </div>
+      </div>
+      <div class="fa-box" id="fa-box-${i}">
+        <div class="fa-title">FULL ADDER</div>
+        <div class="fa-bit-label">Bit ${i}</div>
+        <div class="fa-gates">
+          <span class="gate-pill gate-xor" id="gate-xor1-${i}">XOR</span>
+          <span class="gate-pill gate-and" id="gate-and1-${i}">AND</span>
+          <span class="gate-pill gate-and" id="gate-and2-${i}">AND</span>
+          <span class="gate-pill gate-or"  id="gate-or-${i}">OR</span>
+        </div>
+        <div class="carry-out-row">
+          <span class="carry-line" id="carry-line-${i}">Co</span>
+          <div class="carry-dot" id="carry-dot-${i}"></div>
+        </div>
+      </div>
+      <div class="fa-sum-wire wire-off" id="sum-wire-${i}"></div>`;
+    faRow.appendChild(block);
+  }
+}
+
+// ═══════════════════════════════════════════════════
+//  BUILD OUTPUT BULBS
+// ═══════════════════════════════════════════════════
+function buildOutputs() {
+  const outRow = document.getElementById('output-row');
+  outRow.innerHTML = '';
+  // Show carry-out (bit 8) first, then bits 7→0
+  const positions = [8, 7, 6, 5, 4, 3, 2, 1, 0];
+  positions.forEach(i => {
+    const wrap = document.createElement('div');
+    wrap.className = `bulb-wrap ${i === 8 ? 'carry-out' : ''}`;
+    wrap.id = `bulb-wrap-${i}`;
+    wrap.innerHTML = `
+      <span class="bulb-bit-label">${i === 8 ? 'C₈' : 'S' + i}</span>
+      <div class="bulb ${i === 8 ? 'carry-bulb' : ''} off" id="bulb-${i}">
+        <svg viewBox="0 0 46 54" xmlns="http://www.w3.org/2000/svg">
+          <rect x="16" y="38" width="14" height="10" rx="2" class="bulb-base"/>
+          <rect x="18" y="46" width="10" height="6" rx="1" class="bulb-base"/>
+          <ellipse cx="23" cy="23" rx="14" ry="16" class="bulb-glass" id="bulb-glass-${i}"/>
+          <ellipse cx="18" cy="17" rx="4" ry="5" fill="rgba(255,255,255,0.07)" rx="3"/>
+        </svg>
+      </div>
+      <span class="bulb-val off-val" id="bulb-val-${i}">0</span>
+      <span class="bulb-sub">${i === 8 ? 'CARRY' : 'BIT ' + i}</span>`;
+    outRow.appendChild(wrap);
+  });
+}
+
+// ═══════════════════════════════════════════════════
+//  CARRY SVG WIRES
+// ═══════════════════════════════════════════════════
+function updateCarrySVG(adderResults, finalCarry) {
+  const svg = document.getElementById('carry-svg');
+  svg.innerHTML = '';
+  const faRow = document.getElementById('fa-row');
+  const areaRect = document.getElementById('circuit-area').getBoundingClientRect();
+
+  // Draw carry path from each FA's carry-out → next FA's Cin pin
+  // adderResults[0] = bit 0, adderResults[7] = bit 7
+  // Visual order on screen: bit 7 (left) → bit 0 (right)
+  // carry from bit i goes into bit i+1
+  // But on screen bit i+1 is to the LEFT of bit i
+  for (let i = 0; i < 8; i++) {
+    const carryOn = adderResults[i].carryOut;
+
+    // Source: carry-dot of block i
+    const srcDot = document.getElementById(`carry-dot-${i}`);
+    // Destination: pin-cin of block i+1 (only up to 7)
+    if (i < 7) {
+      const dstPin = document.getElementById(`pin-cin-${i + 1}`);
+      if (!srcDot || !dstPin) continue;
+
+      const srcR = srcDot.getBoundingClientRect();
+      const dstR = dstPin.getBoundingClientRect();
+
+      const x1 = srcR.left + srcR.width / 2 - areaRect.left;
+      const y1 = srcR.top + srcR.height / 2 - areaRect.top;
+      const x2 = dstR.left + dstR.width / 2 - areaRect.left;
+      const y2 = dstR.top + dstR.height / 2 - areaRect.top;
+
+      // Route: right of src → up & across → down to dst
+      const midX = (x1 + x2) / 2;
+      const pathD = `M ${x1} ${y1} C ${x1 - 10} ${y1}, ${x2 + 10} ${y2}, ${x2} ${y2}`;
+
+      const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      path.setAttribute('d', pathD);
+      path.classList.add('carry-path', carryOn ? 'on' : 'off');
+      svg.appendChild(path);
+    }
+  }
+}
+
+// ═══════════════════════════════════════════════════
+//  MAIN COMPUTE + UPDATE UI
+// ═══════════════════════════════════════════════════
+function compute() {
+  const { results, finalCarry } = RippleCarryAdder8(bitsA, bitsB);
+
+  // ── Decimal displays
+  const decA = bitsA.reduce((acc, b, i) => acc + b * (1 << i), 0);
+  const decB = bitsB.reduce((acc, b, i) => acc + b * (1 << i), 0);
+  const sumVal = decA + decB;
+
+  document.getElementById('dec-a').textContent = decA;
+  document.getElementById('dec-b').textContent = decB;
+  document.getElementById('eq-a').textContent = decA;
+  document.getElementById('eq-b').textContent = decB;
+  document.getElementById('eq-sum').textContent = sumVal;
+
+  // ── Overflow
+  const overflowEl = document.getElementById('overflow-bar');
+  overflowEl.classList.toggle('visible', finalCarry === 1);
+
+  // ── Update each FA block
+  results.forEach((r, i) => {
+    // Input pins
+    setWire(`pin-a-${i}`,   bitsA[i],  false);
+    setWire(`pin-b-${i}`,   bitsB[i],  false);
+    setWire(`pin-cin-${i}`, i === 0 ? 0 : results[i - 1].carryOut, true);
+
+    // Box glow
+    const box = document.getElementById(`fa-box-${i}`);
+    box.classList.toggle('active', r.sum === 1 || r.carryOut === 1);
+
+    // Gate pills
+    const anyActive = bitsA[i] || bitsB[i];
+    toggleGate(`gate-xor1-${i}`, r.xor1);
+    toggleGate(`gate-and1-${i}`, r.and1);
+    toggleGate(`gate-and2-${i}`, r.and2);
+    toggleGate(`gate-or-${i}`,   r.carryOut);
+
+    // Carry out dot
+    const dot = document.getElementById(`carry-dot-${i}`);
+    const carryLn = document.getElementById(`carry-line-${i}`);
+    dot.classList.toggle('lit', r.carryOut === 1);
+    carryLn.classList.toggle('lit', r.carryOut === 1);
+
+    // Sum wire going down
+    setWire(`sum-wire-${i}`, r.sum, false);
+  });
+
+  // ── Update bulbs (outputs)
+  results.forEach((r, i) => {
+    setBulb(i, r.sum);
+  });
+  setBulb(8, finalCarry);   // carry out bulb
+
+  // ── Carry SVG wires (after DOM settle)
+  requestAnimationFrame(() => updateCarrySVG(results, finalCarry));
+}
+
+function setWire(id, val, isCarry) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  if (isCarry) {
+    el.classList.toggle('wire-carry-on',  val === 1);
+    el.classList.toggle('wire-carry-off', val === 0);
+  } else {
+    el.classList.toggle('wire-on',  val === 1);
+    el.classList.toggle('wire-off', val === 0);
+  }
+}
+
+function toggleGate(id, val) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.classList.toggle('lit', val === 1);
+}
+
+function setBulb(i, val) {
+  const bulb = document.getElementById(`bulb-${i}`);
+  const valEl = document.getElementById(`bulb-val-${i}`);
+  if (!bulb || !valEl) return;
+  bulb.classList.toggle('on', val === 1);
+  bulb.classList.toggle('off', val === 0);
+  valEl.textContent = val;
+  valEl.className = `bulb-val ${val ? 'on-val' : 'off-val'}`;
+}
+
+// ═══════════════════════════════════════════════════
+//  CONTROLS
+// ═══════════════════════════════════════════════════
+function resetAll() {
+  bitsA.fill(0);
+  bitsB.fill(0);
+  rebuildSwitches();
+  compute();
+}
+
+function randomize() {
+  for (let i = 0; i < 8; i++) {
+    bitsA[i] = Math.random() > 0.5 ? 1 : 0;
+    bitsB[i] = Math.random() > 0.5 ? 1 : 0;
+  }
+  rebuildSwitches();
+  compute();
+}
+
+function setMax() {
+  bitsA.fill(1);
+  bitsB.fill(1);
+  rebuildSwitches();
+  compute();
+}
+
+function rebuildSwitches() {
+  buildSwitches('switches-a', bitsA, 'a');
+  buildSwitches('switches-b', bitsB, 'b');
+}
+
+// ═══════════════════════════════════════════════════
+//  INIT
+// ═══════════════════════════════════════════════════
+window.addEventListener('DOMContentLoaded', () => {
+  buildSwitches('switches-a', bitsA, 'a');
+  buildSwitches('switches-b', bitsB, 'b');
+  buildCircuit();
+  buildOutputs();
+  compute();
+
+  // Re-draw SVG carry wires on resize
+  let resizeTimer;
+  window.addEventListener('resize', () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(compute, 80);
+  });
+});
+</script>
+</body>
+</html>
