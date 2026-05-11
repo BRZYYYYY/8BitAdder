@@ -715,6 +715,59 @@
 
 <script>
 // ═══════════════════════════════════════════════════
+//  SOUND EFFECTS
+// ═══════════════════════════════════════════════════
+const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+
+function playSwitchOnSound() {
+  try {
+    const now = audioContext.currentTime;
+    
+    // High pitched beep for switch ON
+    const osc = audioContext.createOscillator();
+    const gainNode = audioContext.createGain();
+    
+    osc.connect(gainNode);
+    gainNode.connect(audioContext.destination);
+    
+    osc.frequency.setValueAtTime(880, now); // Higher frequency for ON
+    osc.frequency.exponentialRampToValueAtTime(1100, now + 0.1);
+    
+    gainNode.gain.setValueAtTime(0.3, now);
+    gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.1);
+    
+    osc.start(now);
+    osc.stop(now + 0.1);
+  } catch (e) {
+    console.log('Audio playback not available');
+  }
+}
+
+function playSwitchOffSound() {
+  try {
+    const now = audioContext.currentTime;
+    
+    // Lower pitched beep for switch OFF
+    const osc = audioContext.createOscillator();
+    const gainNode = audioContext.createGain();
+    
+    osc.connect(gainNode);
+    gainNode.connect(audioContext.destination);
+    
+    osc.frequency.setValueAtTime(600, now); // Lower frequency for OFF
+    osc.frequency.exponentialRampToValueAtTime(400, now + 0.08);
+    
+    gainNode.gain.setValueAtTime(0.25, now);
+    gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.08);
+    
+    osc.start(now);
+    osc.stop(now + 0.08);
+  } catch (e) {
+    console.log('Audio playback not available');
+  }
+}
+
+// ═══════════════════════════════════════════════════
 //  LOGIC GATE PRIMITIVES
 // ═══════════════════════════════════════════════════
 const AND = (a, b) => a & b;
@@ -788,6 +841,12 @@ function buildSwitches(containerId, bitsArray, rowClass) {
     input.addEventListener('change', () => {
       bitsArray[bitIdx] = input.checked ? 1 : 0;
       label.classList.toggle('on', input.checked);
+      // Play sound effect
+      if (input.checked) {
+        playSwitchOnSound();
+      } else {
+        playSwitchOffSound();
+      }
       compute();
     });
   }
